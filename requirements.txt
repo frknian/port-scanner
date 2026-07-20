@@ -1,0 +1,2 @@
+# Optional: required only for SYN (half-open) scans
+scapy>=2.5.0
