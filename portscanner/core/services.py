@@ -100,6 +100,34 @@ COMMON_PORTS: dict[int, str] = {
     50070: "hadoop",
 }
 
+COMMON_UDP_PORTS: dict[int, str] = {
+    53: "domain",
+    67: "dhcps",
+    68: "dhcpc",
+    69: "tftp",
+    123: "ntp",
+    137: "netbios-ns",
+    138: "netbios-dgm",
+    161: "snmp",
+    162: "snmptrap",
+    500: "isakmp",
+    514: "syslog",
+    520: "route",
+    623: "ipmi-rmcp",
+    631: "ipp",
+    1194: "openvpn",
+    1434: "ms-sql-m",
+    1701: "l2tp",
+    1812: "radius",
+    1813: "radius-acct",
+    1900: "ssdp",
+    2049: "nfs",
+    4500: "ipsec-nat-t",
+    5060: "sip",
+    5353: "mdns",
+    11211: "memcached",
+}
+
 # Top 100 most frequently open ports (approximation of nmap's frequency data)
 TOP_100_PORTS: list[int] = [
     80, 23, 443, 21, 22, 25, 3389, 110, 445, 139,
@@ -113,15 +141,38 @@ TOP_100_PORTS: list[int] = [
     7070, 5190, 3000, 5432, 1900, 3986, 13, 1029, 9, 5051,
 ]
 
+TOP_UDP_PORTS: list[int] = [
+    53, 161, 123, 137, 138, 67, 68, 69, 500, 514,
+    520, 631, 1434, 1900, 4500, 49152, 162, 2049, 5060, 5353,
+    111, 1701, 1812, 1813, 623, 1194, 11211, 33434, 49153, 49154,
+    49155, 49156, 49157, 49158, 49159, 49160, 7, 9, 13, 17,
+    19, 37, 42, 49, 88, 135, 177, 427, 445, 1645,
+    998, 996, 997, 999, 3283, 1025, 136, 2222, 32768, 1026,
+    1646, 593, 518, 2048, 626, 1027, 1719, 497, 4444, 1023,
+    65024, 49193, 1029, 1028, 17185, 1718, 49186, 2000, 31337, 49192,
+    49201, 515, 2223, 443, 49181, 120, 158, 49200, 3703, 32815,
+    5000, 32771, 33281, 1030, 1022, 32769, 5632, 10000, 49194, 49191,
+]
+
 
 def get_service_name(port: int, protocol: str = "tcp") -> str:
     """Return the well-known service name for a port, or 'unknown'."""
+    if protocol.lower() == "udp":
+        return COMMON_UDP_PORTS.get(port, "unknown")
     return COMMON_PORTS.get(port, "unknown")
 
 
-def top_ports(n: int) -> list[int]:
-    """Return the N most common ports."""
-    if n <= len(TOP_100_PORTS):
-        return TOP_100_PORTS[:n]
-    extra = [p for p in sorted(COMMON_PORTS) if p not in TOP_100_PORTS]
-    return (TOP_100_PORTS + extra)[:n]
+def top_ports(n: int, protocol: str = "tcp") -> list[int]:
+    """Return the N most common ports for TCP or UDP."""
+    if n <= 0:
+        raise ValueError("Top ports count must be greater than zero")
+    if protocol.lower() == "udp":
+        ranked = TOP_UDP_PORTS
+        known = COMMON_UDP_PORTS
+    else:
+        ranked = TOP_100_PORTS
+        known = COMMON_PORTS
+    if n <= len(ranked):
+        return ranked[:n]
+    extra = [p for p in sorted(known) if p not in ranked]
+    return (ranked + extra)[:n]

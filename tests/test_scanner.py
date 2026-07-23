@@ -16,6 +16,14 @@ def _unused_port(family: int, host: str) -> int:
 
 
 class TestTCPConnectScanner(unittest.TestCase):
+    def test_rejects_invalid_runtime_options(self):
+        with self.assertRaises(ValueError):
+            TCPConnectScanner("127.0.0.1", timeout=0)
+        with self.assertRaises(ValueError):
+            TCPConnectScanner("127.0.0.1", threads=0)
+        with self.assertRaises(ValueError):
+            TCPConnectScanner("127.0.0.1", threads=1001)
+
     def test_open_port_detected(self):
         server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         server.bind(("127.0.0.1", 0))

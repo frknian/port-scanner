@@ -16,6 +16,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import Callable
 
+from ..utils.validators import MAX_THREADS
+
 COMMON_TCP_PORTS = (80, 443, 22, 21, 25, 445, 3389, 8080)
 
 
@@ -87,8 +89,13 @@ def discover_hosts(
     timeout: float = 1.0,
     threads: int = 100,
     on_result: Callable[[HostResult], None] | None = None,
+    on_progress: Callable[[], None] | None = None,
 ) -> list[HostResult]:
     """Ping many hosts concurrently; results keep the input order."""
+    if timeout <= 0:
+        raise ValueError("Timeout must be greater than zero")
+    if not 1 <= threads <= MAX_THREADS:
+        raise ValueError(f"Threads must be between 1 and {MAX_THREADS}")
     results: dict[int, HostResult] = {}
     with ThreadPoolExecutor(max_workers=threads) as pool:
         futures = {
@@ -100,4 +107,6 @@ def discover_hosts(
             results[futures[future]] = result
             if on_result:
                 on_result(result)
+            if on_progress:
+                on_progress()
     return [results[i] for i in range(len(targets))]

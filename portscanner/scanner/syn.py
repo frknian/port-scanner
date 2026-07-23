@@ -16,7 +16,7 @@ from ..core.services import get_service_name
 from .base import BaseScanner, PortResult
 
 try:
-    from scapy.all import IP, TCP, IPv6, sr1  # type: ignore
+    from scapy.all import IP, TCP, IPv6, send, sr1  # type: ignore
 
     SCAPY_AVAILABLE = True
 except ImportError:  # pragma: no cover - depends on environment
@@ -50,8 +50,13 @@ class SYNScanner(BaseScanner):
         flags = reply[TCP].flags
         if flags & 0x12 == 0x12:  # SYN + ACK
             # Politely tear down the half-open connection.
-            rst = network_layer(dst=self.target) / TCP(dport=port, flags="R")
-            sr1(rst, timeout=0.1, verbose=0)
+            rst = network_layer(dst=self.target) / TCP(
+                sport=reply[TCP].dport,
+                dport=reply[TCP].sport,
+                flags="R",
+                seq=reply[TCP].ack,
+            )
+            send(rst, verbose=0)
             return PortResult(port, self.protocol, "open", get_service_name(port))
         if flags & 0x04:  # RST
             return PortResult(port, self.protocol, "closed")

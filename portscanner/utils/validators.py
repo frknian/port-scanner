@@ -6,6 +6,8 @@ import ipaddress
 import socket
 
 MAX_PORT = 65535
+MAX_TARGETS = 65536
+MAX_THREADS = 1000
 
 
 def resolve_host(target: str) -> tuple[str, socket.AddressFamily]:
@@ -52,6 +54,16 @@ def expand_targets(spec: str) -> list[str]:
         raise ValueError(f"Invalid CIDR notation: {spec}") from exc
     if network.version == 6:
         raise ValueError("IPv6 ranges are impractical to iterate; scan single hosts")
+    host_count = (
+        network.num_addresses
+        if network.prefixlen >= 31
+        else network.num_addresses - 2
+    )
+    if host_count > MAX_TARGETS:
+        raise ValueError(
+            f"CIDR range contains {host_count:,} hosts; "
+            f"maximum is {MAX_TARGETS:,}"
+        )
     hosts = [str(ip) for ip in network.hosts()]
     return hosts or [str(network.network_address)]
 
