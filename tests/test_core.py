@@ -1,9 +1,11 @@
 """Unit tests for validators and service mapping."""
 
 import unittest
+from unittest.mock import patch
 
+from portscanner.cli import _collect_targets, build_parser
 from portscanner.core.services import get_service_name, top_ports
-from portscanner.utils.validators import parse_ports, resolve_target
+from portscanner.utils.validators import MAX_TARGETS, parse_ports, resolve_target
 
 
 class TestParsePorts(unittest.TestCase):
@@ -46,6 +48,17 @@ class TestResolveTarget(unittest.TestCase):
             resolve_target("this-host-should-not-exist.invalid")
 
 
+class TestCollectTargets(unittest.TestCase):
+    def test_combined_target_count_is_limited(self):
+        args = build_parser().parse_args(["first", "second"])
+        with patch(
+            "portscanner.cli.expand_targets",
+            side_effect=[["first"] * MAX_TARGETS, ["second"]],
+        ):
+            with self.assertRaisesRegex(ValueError, "Target list"):
+                _collect_targets(args)
+
+
 class TestServices(unittest.TestCase):
     def test_known_service(self):
         self.assertEqual(get_service_name(22), "ssh")
@@ -59,6 +72,16 @@ class TestServices(unittest.TestCase):
         self.assertIn(80, top_ports(10))
         # Caps at the number of known unique ports
         self.assertGreaterEqual(len(top_ports(10000)), 100)
+
+    def test_udp_service_mapping_and_top_ports(self):
+        self.assertEqual(get_service_name(123, "udp"), "ntp")
+        self.assertEqual(get_service_name(80, "udp"), "unknown")
+        self.assertEqual(top_ports(3, "udp"), [53, 161, 123])
+        self.assertEqual(len(top_ports(100, "udp")), 100)
+
+    def test_top_ports_rejects_non_positive_count(self):
+        with self.assertRaises(ValueError):
+            top_ports(0)
 
 
 if __name__ == "__main__":

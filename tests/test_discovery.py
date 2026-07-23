@@ -4,7 +4,7 @@ import socket
 import unittest
 
 from portscanner.core.discovery import tcp_ping
-from portscanner.utils.validators import expand_targets, resolve_host
+from portscanner.utils.validators import MAX_TARGETS, expand_targets, resolve_host
 
 
 class TestExpandTargets(unittest.TestCase):
@@ -27,6 +27,14 @@ class TestExpandTargets(unittest.TestCase):
     def test_ipv6_cidr_rejected(self):
         with self.assertRaises(ValueError):
             expand_targets("2001:db8::/64")
+
+    def test_oversized_ipv4_cidr_rejected_before_expansion(self):
+        with self.assertRaisesRegex(ValueError, "maximum"):
+            expand_targets("10.0.0.0/8")
+
+    def test_maximum_sized_ipv4_cidr_is_allowed(self):
+        targets = expand_targets("192.0.0.0/16")
+        self.assertLessEqual(len(targets), MAX_TARGETS)
 
 
 class TestResolveHost(unittest.TestCase):

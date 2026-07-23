@@ -15,4 +15,7 @@ venv/
 # Scan outputs
 *.json
 *.csv
+*.xml
+*.html
+*.txt
 !requirements.txt

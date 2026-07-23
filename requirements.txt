@@ -1,2 +1,2 @@
-# Optional: required only for SYN (half-open) scans
-scapy>=2.5.0
+# The base scanner has no mandatory third-party dependencies.
+# Install the optional SYN/ICMP support with: pip install -e ".[syn]"
